@@ -1,0 +1,38 @@
+[Unit]
+Description=folio book scanner daemon
+Documentation=https://github.com/berzdev/folio
+After=network.target
+
+[Service]
+Type=simple
+User=folio
+Group=folio
+SupplementaryGroups=video
+Environment=FOLIO_DATA_DIR=/var/lib/folio
+Environment=FOLIO_LISTEN=0.0.0.0:8470
+EnvironmentFile=-/etc/default/foliod
+ExecStart=/opt/folio/foliod
+Restart=always
+RestartSec=2
+StateDirectory=folio
+
+# hardening: the daemon only needs the camera, its data dir and the network
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+DeviceAllow=char-video4linux rw
+DevicePolicy=closed
+# Everything else is read-only (ProtectSystem=strict). A custom FOLIO_DATA_DIR must be added
+# with a drop-in, not here (this file is replaced on upgrade):
+#   sudo systemctl edit foliod   ->   [Service]
+#                                     ReadWritePaths=/srv/scans
+ReadWritePaths=/var/lib/folio
+
+[Install]
+WantedBy=multi-user.target
