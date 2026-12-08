@@ -8,31 +8,31 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm --prefix web ci
       - run: npm --prefix web run check
       - run: npm --prefix web run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: web-dist, path: web/dist }
 
   worker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install -r worker/requirements.txt pytest pypdf
       - run: cd worker && python -m pytest -q
-      - run: shellcheck packaging/install.sh  # preinstalled on ubuntu runners
+      - run: shellcheck packaging/install.sh packaging/get.sh  # preinstalled on ubuntu runners
 
   daemon:
     needs: web
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { name: web-dist, path: web/dist }
       # v4l2-sys-mit generates its bindings with bindgen at build time -> needs libclang
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libclang-dev
@@ -44,5 +44,34 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: cargo build --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: foliod-linux-x86_64, path: target/release/foliod }
+
+  # the installer on a real systemd machine: packages, venv, service, start check, uninstall
+  install:
+    needs: daemon
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: foliod-linux-x86_64, path: pkg }
+      # the same layout as a release tarball
+      - run: chmod +x pkg/foliod && cp -r worker packaging pkg/
+      - run: sudo bash pkg/packaging/install.sh
+      - name: service is up, worker and OCR available
+        run: |
+          systemctl is-active foliod
+          for i in $(seq 30); do
+            s="$(curl -fsS http://127.0.0.1:8470/api/status || true)"
+            echo "$s" | jq -e '.worker.available and .worker.ocr' >/dev/null && break
+            sleep 1
+          done
+          echo "$s" | jq '{version, worker}'
+          echo "$s" | jq -e '.worker.available and .worker.ocr'
+      - name: re-run upgrades in place, uninstall keeps nothing with --purge
+        run: |
+          sudo bash pkg/packaging/install.sh
+          sudo bash /opt/folio/packaging/install.sh --uninstall --purge
+          test ! -e /opt/folio && test ! -e /var/lib/folio
+      - if: failure()
+        run: sudo journalctl -u foliod -n 50 --no-pager || true
