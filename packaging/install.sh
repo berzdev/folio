@@ -194,8 +194,14 @@ if [ "$up" -ne 1 ]; then
 fi
 
 # the address other machines reach this one at: source address of the default route
-IP="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)"
-[ -n "$IP" ] || IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+# (ip and hostname may be missing on minimal systems: never fail here, the service is up)
+IP=""
+if command -v ip >/dev/null; then
+  IP="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1 || true)"
+fi
+if [ -z "$IP" ] && command -v hostname >/dev/null; then
+  IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+fi
 [ "$LAN" -eq 1 ] || IP="${ADDR%:*}"
 say "folio $VERSION is running:  http://${IP:-localhost}:$PORT"
 echo "    worker: $CAPS"
