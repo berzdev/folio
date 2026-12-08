@@ -36,9 +36,9 @@ struct Args {
     #[arg(long, env = "FOLIO_WORKER")]
     worker: Option<PathBuf>,
 
-    /// Python interpreter for the worker (e.g. a venv's python)
-    #[arg(long, env = "FOLIO_PYTHON", default_value = "python3")]
-    python: PathBuf,
+    /// Python interpreter for the worker [default: venv/bin/python next to the binary, then python3]
+    #[arg(long, env = "FOLIO_PYTHON")]
+    python: Option<PathBuf>,
 
     /// Pin a video device node (e.g. /dev/video2); default: auto-detect a known scanner
     #[arg(long, env = "FOLIO_DEVICE")]
@@ -84,6 +84,15 @@ fn find_worker() -> PathBuf {
         .unwrap_or_else(|| c.last().unwrap().clone())
 }
 
+/// The installer puts a venv with the worker's packages next to the binary (/opt/folio/venv).
+fn find_python() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| Some(exe.parent()?.join("venv/bin/python")))
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| PathBuf::from("python3"))
+}
+
 fn main() -> Result<()> {
     // must happen while the process is single-threaded (see time::UtcOffset::current_local_offset)
     let offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
@@ -118,8 +127,9 @@ async fn run() -> Result<()> {
         );
     }
     let worker_path = args.worker.unwrap_or_else(find_worker);
-    tracing::info!(worker = %worker_path.display(), "worker");
-    let worker = worker::Worker::new(args.python, worker_path, args.jobs);
+    let python = args.python.unwrap_or_else(find_python);
+    tracing::info!(worker = %worker_path.display(), python = %python.display(), "worker");
+    let worker = worker::Worker::new(python, worker_path, args.jobs);
 
     let camera = device::start(args.device);
     let preview = preview::start(camera.clone());
