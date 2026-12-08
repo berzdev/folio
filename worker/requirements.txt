@@ -1,4 +1,4 @@
-# folio worker: pip install -r requirements.txt   (or the Debian/Ubuntu packages, see docs/processing.md)
+# folio worker: pip install -r requirements.txt   (packaging/install.sh puts these into /opt/folio/venv)
 numpy>=1.24
 opencv-python-headless>=4.6
 img2pdf>=0.4

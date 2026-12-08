@@ -2,7 +2,6 @@
 #FOLIO_LISTEN=127.0.0.1:8470
 #FOLIO_DEVICE=/dev/video0
 #FOLIO_JOBS=2
-#FOLIO_PYTHON=/opt/folio/venv/bin/python
 #RUST_LOG=info,foliod=debug
 # A data dir outside /var/lib/folio is read-only for the service (ProtectSystem=strict):
 # also run `sudo systemctl edit foliod` and add  [Service]  ReadWritePaths=/srv/scans

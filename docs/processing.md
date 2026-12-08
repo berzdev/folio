@@ -23,7 +23,8 @@ worker/
 
 ## Installation
 
-Either distribution packages (recommended on a scanner box, no compiler, no pip):
+`packaging/install.sh` creates a venv with `requirements.txt` in `/opt/folio/venv` and installs the
+OCR programs from the distribution (see [install.md](install.md)). By hand, either distribution packages:
 
 ```bash
 sudo apt-get install -y python3-opencv python3-numpy python3-img2pdf \
