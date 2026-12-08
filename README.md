@@ -2,6 +2,10 @@
 
 # folio
 
+[![CI](https://github.com/berzdev/folio/actions/workflows/ci.yml/badge.svg)](https://github.com/berzdev/folio/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/berzdev/folio)](https://github.com/berzdev/folio/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/github/license/berzdev/folio)](LICENSE)
+
 **Scan books and documents on Linux with a book scanner, a foot pedal and your browser.**
 
 Live view · capture on pedal, keyboard or automatically after each page turn · automatic crop, deskew and book splitting ·
@@ -19,6 +23,17 @@ Press the pedal, turn the page, press again. Every page comes out
 cropped, straightened and split into single pages, ready to become a searchable PDF.
 
 It talks to the hardware directly. There is no vendor SDK, no driver, no online activation, no account and no cloud.
+
+## Why folio
+
+folio works with the CZUR Shine Ultra Pro, a great book scanner whose software only runs on Windows
+and macOS. I wanted to use it on Linux, so I worked out its USB protocol and built a modern
+scanning app around it.
+
+**Why a web app?** The scanner doesn't have to sit next to the computer you work on. Plug it into
+a mini PC, a home server or a Raspberry Pi wherever the books are, and scan from your laptop,
+tablet or phone. Or run everything on one PC and open it in the browser there. Several devices
+can watch and control the same scanner at once.
 
 ## Highlights
 
@@ -70,20 +85,44 @@ It talks to the hardware directly. There is no vendor SDK, no driver, no online 
 Adding a model is mostly a data entry plus a short protocol write-up: see
 [docs/devices](docs/devices/README.md). Captures of other models are very welcome.
 
-## Quick start
+## Install
 
-On Debian or Ubuntu, from a release tarball or a source checkout:
+One line, on Debian, Ubuntu, Raspberry Pi OS, Fedora or Arch (x86_64 or aarch64, e.g. a Raspberry Pi 5):
 
 ```sh
-sudo ./packaging/install.sh
+curl -fsSL https://raw.githubusercontent.com/berzdev/folio/main/packaging/get.sh | sh
 ```
 
-This installs the image-processing packages (OpenCV, img2pdf, OCRmyPDF + Tesseract German/English),
-the `foliod` service and a udev rule. Then open **http://&lt;machine&gt;:8470**.
+It downloads the [latest release](https://github.com/berzdev/folio/releases/latest) for your
+machine, checks its SHA-256 and runs the bundled installer with sudo. That installs Python and the
+OCR tools (OCRmyPDF, Tesseract German/English, Ghostscript) from your distribution, OpenCV in a
+venv, the `foliod` service and a udev rule, starts it and prints the address: open
+**http://&lt;machine&gt;:8470**. Run it again to upgrade; your scans stay where they are.
+Options go after `sh -s --`, e.g. `curl -fsSL … | sh -s -- --no-ocr` (~200 MB less) or `--uninstall`.
+
+- **Distributions:** Debian 12+, Ubuntu 22.04+, Raspberry Pi OS 64-bit (bookworm+), Fedora, Arch.
+  Others work too, with the dependencies installed by hand ([docs/install.md](docs/install.md#other-distributions)).
+- **Architectures:** x86_64 and aarch64 (Raspberry Pi 4/5, ARM mini PCs).
+- **Where:** program in `/opt/folio`, service `foliod`, scans in `/var/lib/folio`.
+
+**From a release tarball** (what the one-liner does, by hand):
+
+```sh
+tar -xzf folio-0.1.0-linux-$(uname -m).tar.gz     # from the releases page, check SHA256SUMS
+sudo ./folio/packaging/install.sh                 # --help lists the options
+```
+
+**From source** (builds the web UI and the daemon first; needs make, Rust and Node.js 22+):
+
+```sh
+git clone https://github.com/berzdev/folio && sudo ./folio/packaging/install.sh
+```
 
 > folio has no login: run it on a network you trust (details in [docs/install.md → Security](docs/install.md#security)).
 
-The first scan takes three steps:
+## First scan
+
+Three steps:
 
 1. Click **New project**, choose *Page* or *Book* (two pages per shot).
 2. Optional: clear the mat and run **Settings → Calibrate** once for even lighting.
@@ -91,7 +130,7 @@ The first scan takes three steps:
 
 Keyboard: `Space` captures, `A` toggles auto-capture, `←/→` and `R` work in the page viewer, `?` shows all shortcuts.
 
-Other distributions, manual setup and running from source: [docs/install.md](docs/install.md).
+Manual setup, options and troubleshooting: [docs/install.md](docs/install.md).
 
 ## How it works
 
